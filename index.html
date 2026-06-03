@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>吃了吗 - 今天吃什么？</title>
+  <style>
+    /* ===== CSS 变量 - 黄色调主题 ===== */
+    :root {
+      --primary: #F0A500;
+      --primary-light: #FFD93D;
+      --primary-lighter: #FFF3C4;
+      --primary-dark: #C78600;
+      --accent: #FF6B35;
+      --accent-light: #FF9A6C;
+      --bg: #FFF8E7;
+      --bg-warm: #FFEDC2;
+      --card-bg: #FFFDF5;
+      --text: #3D2C1E;
+      --text-light: #8B7355;
+      --text-muted: #B8A48C;
+      --frame-gold: #C9A84C;
+      --frame-dark: #8B6914;
+      --shadow: rgba(180, 130, 50, 0.15);
+      --shadow-strong: rgba(150, 100, 30, 0.25);
+      --radius: 16px;
+      --radius-sm: 10px;
+    }
+
+    /* ===== 基础样式 ===== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB",
+                   "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* 背景装饰粒子 */
+    body::before {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background:
+        radial-gradient(circle at 10% 20%, rgba(255,217,61,0.15) 0%, transparent 50%),
+        radial-gradient(circle at 90% 80%, rgba(255,107,53,0.08) 0%, transparent 40%),
+        radial-gradient(circle at 50% 50%, rgba(240,165,0,0.05) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 20px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* ===== 标题 ===== */
+    header {
+      text-align: center;
+      padding: 30px 0 20px;
+      position: relative;
+    }
+
+    .site-title {
+      font-size: 3.5rem;
+      font-weight: 900;
+      color: var(--primary-dark);
+      letter-spacing: 0.4em;
+      text-shadow: 2px 3px 6px rgba(200,150,50,0.3);
+      position: relative;
+      display: inline-block;
+    }
+
+    .site-title::before,
+    .site-title::after {
+      content: '🍜';
+      font-size: 2rem;
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+    .site-title::before { left: -50px; }
+    .site-title::after { right: -50px; }
+
+    .site-subtitle {
+      font-size: 1rem;
+      color: var(--text-light);
+      margin-top: 8px;
+      letter-spacing: 0.3em;
+      font-weight: 300;
+    }
+
+    /* ===== 通用区块样式 ===== */
+    .section-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 28px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 20px var(--shadow);
+      border: 1px solid rgba(201,168,76,0.15);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .section-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--primary-light), var(--primary), var(--accent));
+    }
+
+    .section-title {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--primary-dark);
+      text-align: center;
+      margin-bottom: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .section-title .icon {
+      font-size: 1.6rem;
+    }
+
+    /* ===== 按钮 ===== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 28px;
+      border: none;
+      border-radius: 50px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      font-family: inherit;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      box-shadow: 0 4px 15px rgba(240,165,0,0.3);
+    }
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 20px rgba(240,165,0,0.4);
+    }
+    .btn-primary:active {
+      transform: translateY(0);
+    }
+
+    .btn-secondary {
+      background: var(--primary-lighter);
+      color: var(--primary-dark);
+      border: 2px solid var(--primary);
+    }
+    .btn-secondary:hover {
+      background: var(--primary-light);
+      transform: translateY(-1px);
+    }
+
+    .btn-sm {
+      padding: 8px 18px;
+      font-size: 0.85rem;
+    }
+
+    .btn-icon {
+      width: 40px;
+      height: 40px;
+      padding: 0;
+      border-radius: 50%;
+      font-size: 1.2rem;
+    }
+
+    /* ===== 今日饭运 ===== */
+    .fortune-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    /* 油画风格食物卡片 */
+    .food-painting-card {
+      width: 280px;
+      height: 340px;
+      border-radius: 12px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 8px 32px var(--shadow-strong);
+      transition: transform 0.4s ease;
+    }
+    .food-painting-card:hover {
+      transform: scale(1.02);
+    }
+
+    .painting-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .painting-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      z-index: 2;
+    }
+
+    .painting-emoji {
+      font-size: 72px;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+      transition: transform 0.3s;
+      animation: float 3s ease-in-out infinite;
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+
+    .painting-food-name {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #fff;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.5), 0 0 20px rgba(0,0,0,0.3);
+      letter-spacing: 0.1em;
+      margin-top: 8px;
+    }
+
+    .painting-frame {
+      position: absolute;
+      inset: 0;
+      border: 6px solid var(--frame-gold);
+      border-radius: 12px;
+      box-shadow: inset 0 0 20px rgba(0,0,0,0.15), 0 0 0 2px var(--frame-dark);
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .fortune-sign {
+      background: linear-gradient(135deg, #FFF9E6, #FFE8A3);
+      border: 2px solid var(--frame-gold);
+      border-radius: 12px;
+      padding: 14px 28px;
+      text-align: center;
+      max-width: 320px;
+      box-shadow: 0 2px 10px var(--shadow);
+    }
+
+    .fortune-sign .label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+      letter-spacing: 0.2em;
+    }
+
+    .fortune-sign .text {
+      font-size: 1.15rem;
+      font-weight: 600;
+      color: var(--accent);
+      line-height: 1.6;
+    }
+
+    .fortune-actions {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    /* ===== 中间区域 - 两列布局 ===== */
+    .middle-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    /* ===== 骰子区域 ===== */
+    .dice-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .dice-container {
+      display: flex;
+      gap: 16px;
+      justify-content: center;
+    }
+
+    .dice {
+      width: 64px;
+      height: 64px;
+      background: linear-gradient(145deg, #ffffff, #f0e8d4);
+      border-radius: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      padding: 10px;
+      gap: 2px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1), inset 0 1px 0 rgba(255,255,255,0.8);
+      transition: transform 0.1s;
+      position: relative;
+    }
+
+    .dice.rolling {
+      animation: dice-shake 0.1s infinite;
+    }
+
+    @keyframes dice-shake {
+      0% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(8deg) scale(1.05); }
+      50% { transform: rotate(-8deg) scale(1.05); }
+      75% { transform: rotate(5deg) scale(1.02); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    .dice.landed {
+      animation: dice-land 0.3s ease-out;
+    }
+
+    @keyframes dice-land {
+      0% { transform: scale(1.1) rotate(5deg); }
+      50% { transform: scale(0.95) rotate(-2deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    .dot {
+      width: 100%;
+      height: 100%;
+      border-radius: 50%;
+      background: #cc2200;
+      box-shadow: inset 0 1px 2px rgba(0,0,0,0.3);
+    }
+
+    .dot.hidden { visibility: hidden; }
+
+    .dice-result {
+      text-align: center;
+    }
+
+    .dice-total {
+      font-size: 2rem;
+      font-weight: 800;
+      color: var(--primary-dark);
+    }
+
+    .dice-food {
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-top: 4px;
+    }
+
+    .dice-food-emoji {
+      font-size: 2rem;
+      margin-top: 4px;
+    }
+
+    /* ===== 二选一 ===== */
+    .choose-area {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .choose-inputs {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .choose-input-group {
+      width: 100%;
+      position: relative;
+    }
+
+    .choose-input-group label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-light);
+      margin-bottom: 4px;
+      text-align: center;
+    }
+
+    .choose-input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 2px solid var(--primary-light);
+      border-radius: var(--radius-sm);
+      font-size: 1rem;
+      font-family: inherit;
+      background: white;
+      color: var(--text);
+      transition: border-color 0.3s;
+      text-align: center;
+    }
+    .choose-input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(240,165,0,0.15);
+    }
+
+    .vs-badge {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--accent);
+      text-shadow: 0 1px 4px rgba(255,107,53,0.3);
+      letter-spacing: 0.2em;
+    }
+
+    .choose-result {
+      text-align: center;
+      min-height: 80px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .choose-result .label {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .choose-result .chosen {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .choose-result .chosen-emoji {
+      font-size: 2.5rem;
+      margin-top: 4px;
+    }
+
+    .choose-buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    /* ===== 底部区域 ===== */
+    .bottom-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+    }
+
+    .list-section {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .add-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .add-input {
+      flex: 1;
+      padding: 10px 14px;
+      border: 2px solid var(--primary-light);
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      font-family: inherit;
+      background: white;
+      color: var(--text);
+    }
+    .add-input:focus {
+      outline: none;
+      border-color: var(--primary);
+    }
+
+    .food-list {
+      list-style: none;
+      max-height: 200px;
+      overflow-y: auto;
+      padding: 4px 0;
+    }
+
+    .food-list::-webkit-scrollbar {
+      width: 4px;
+    }
+    .food-list::-webkit-scrollbar-thumb {
+      background: var(--primary-light);
+      border-radius: 2px;
+    }
+
+    .food-list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 4px;
+      transition: background 0.2s;
+    }
+    .food-list-item:hover {
+      background: rgba(240,165,0,0.06);
+    }
+
+    .food-list-item .name {
+      font-weight: 500;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .food-list-item .remove-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: all 0.2s;
+    }
+    .food-list-item .remove-btn:hover {
+      color: #e74c3c;
+      background: rgba(231,76,60,0.1);
+    }
+
+    .empty-hint {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      padding: 20px;
+      font-style: italic;
+    }
+
+    /* ===== Toast 通知 ===== */
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: white;
+      box-shadow: 0 4px 16px rgba(0,0,0,0.15);
+      animation: toast-in 0.3s ease-out;
+      max-width: 280px;
+    }
+
+    .toast.success { background: linear-gradient(135deg, #27ae60, #2ecc71); }
+    .toast.info { background: linear-gradient(135deg, var(--primary), var(--accent)); }
+    .toast.warning { background: linear-gradient(135deg, #e67e22, #f39c12); }
+
+    @keyframes toast-in {
+      from { opacity: 0; transform: translateX(40px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    .toast.fade-out {
+      animation: toast-out 0.3s ease-in forwards;
+    }
+
+    @keyframes toast-out {
+      to { opacity: 0; transform: translateX(40px); }
+    }
+
+    /* ===== 翻牌动画 ===== */
+    .card-flip {
+      animation: card-flip-anim 0.6s ease-out;
+    }
+
+    @keyframes card-flip-anim {
+      0% { transform: rotateY(0deg) scale(1); }
+      30% { transform: rotateY(90deg) scale(0.9); }
+      60% { transform: rotateY(180deg) scale(1.05); }
+      100% { transform: rotateY(360deg) scale(1); }
+    }
+
+    /* ===== 星星装饰 ===== */
+    .sparkle {
+      position: absolute;
+      font-size: 1.2rem;
+      animation: sparkle-anim 1.5s ease-in-out infinite;
+      pointer-events: none;
+    }
+
+    @keyframes sparkle-anim {
+      0%, 100% { opacity: 0; transform: scale(0.5); }
+      50% { opacity: 1; transform: scale(1); }
+    }
+
+    /* ===== 页脚 ===== */
+    footer {
+      text-align: center;
+      padding: 20px;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    /* ===== 响应式 ===== */
+    @media (max-width: 700px) {
+      .site-title {
+        font-size: 2.5rem;
+        letter-spacing: 0.3em;
+      }
+      .site-title::before { left: -35px; }
+      .site-title::after { right: -35px; }
+
+      .middle-row,
+      .bottom-row {
+        grid-template-columns: 1fr;
+      }
+
+      .food-painting-card {
+        width: 240px;
+        height: 290px;
+      }
+
+      .painting-emoji { font-size: 56px; }
+      .painting-food-name { font-size: 1.3rem; }
+
+      .section-card { padding: 20px; }
+
+      .dice { width: 56px; height: 56px; padding: 8px; }
+    }
+
+    @media (max-width: 400px) {
+      .container { padding: 12px; }
+      .site-title { font-size: 2rem; letter-spacing: 0.2em; }
+      .site-title::before, .site-title::after { display: none; }
+    }
+
+    /* ===== 快捷食物选择 chips ===== */
+    .food-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    .food-chip {
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-size: 0.8rem;
+      background: var(--primary-lighter);
+      color: var(--primary-dark);
+      border: 1px solid var(--primary-light);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .food-chip:hover {
+      background: var(--primary-light);
+      transform: translateY(-1px);
+    }
+
+    /* ===== 收藏夹推荐标签 ===== */
+    .fav-hint {
+      font-size: 0.78rem;
+      color: var(--accent);
+      text-align: center;
+      margin-top: 4px;
+      font-style: italic;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <!-- ===== 标题 ===== -->
+  <header>
+    <div class="site-title">吃了吗</div>
+    <div class="site-subtitle">— 让选择困难症不再困难 —</div>
+  </header>
+
+  <!-- ===== 今日饭运 ===== -->
+  <section class="section-card" id="fortune-section">
+    <div class="section-title">
+      <span class="icon">✨</span>
+      <span>今日饭运</span>
+      <span class="icon">✨</span>
+    </div>
+    <div class="fortune-area">
+      <div class="food-painting-card" id="fortune-card">
+        <canvas class="painting-canvas" id="fortune-canvas" width="280" height="340"></canvas>
+        <div class="painting-overlay">
+          <div class="painting-emoji" id="fortune-emoji">🍗</div>
+          <div class="painting-food-name" id="fortune-name">宫保鸡丁</div>
+        </div>
+        <div class="painting-frame"></div>
+      </div>
+      <div class="fortune-sign" id="fortune-sign">
+        <div class="label">— 饭运签 —</div>
+        <div class="text" id="fortune-text">大吉大利，今晚吃鸡！</div>
+      </div>
+      <div class="fortune-actions">
+        <button class="btn btn-primary" onclick="refreshFortune()">
+          🔄 换一道
+        </button>
+        <button class="btn btn-secondary btn-sm" onclick="addToFavoritesFromFortune()" title="加入收藏">
+          ⭐ 收藏
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 中间两列 ===== -->
+  <div class="middle-row">
+
+    <!-- 用手气开饭 -->
+    <section class="section-card" id="dice-section">
+      <div class="section-title">
+        <span class="icon">🎲</span>
+        <span>用手气开饭</span>
+      </div>
+      <div class="dice-area">
+        <div class="dice-container" id="dice-container">
+          <div class="dice" id="dice-1"></div>
+          <div class="dice" id="dice-2"></div>
+          <div class="dice" id="dice-3"></div>
+        </div>
+        <div class="dice-result" id="dice-result">
+          <div class="dice-total" id="dice-total">—</div>
+          <div class="dice-food" id="dice-food">掷骰子试试手气吧！</div>
+        </div>
+        <div style="display:flex;gap:10px;">
+          <button class="btn btn-primary" onclick="rollDice()">
+            🎲 掷骰子
+          </button>
+          <button class="btn btn-secondary btn-sm" onclick="addToFavoritesFromDice()" title="加入收藏">
+            ⭐
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 二选一 -->
+    <section class="section-card" id="choose-section">
+      <div class="section-title">
+        <span class="icon">⚖️</span>
+        <span>二选一</span>
+      </div>
+      <div class="choose-area">
+        <div class="choose-inputs">
+          <div class="choose-input-group">
+            <label>选项 A</label>
+            <input class="choose-input" id="choose-a" type="text" placeholder="填入纠结的食物..." />
+          </div>
+          <div class="vs-badge">VS</div>
+          <div class="choose-input-group">
+            <label>选项 B</label>
+            <input class="choose-input" id="choose-b" type="text" placeholder="填入另一道食物..." />
+          </div>
+        </div>
+        <div class="choose-result" id="choose-result">
+          <div class="label">命运之选</div>
+          <div class="chosen" id="chosen-text">等待选择...</div>
+        </div>
+        <div class="choose-buttons">
+          <button class="btn btn-primary" onclick="chooseOne()">🎯 选！</button>
+          <button class="btn btn-secondary btn-sm" onclick="clearChoose()">🔄</button>
+        </div>
+        <div class="food-chips" id="choose-chips"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ===== 底部功能 ===== -->
+  <div class="bottom-row">
+
+    <!-- 垃圾桶 -->
+    <section class="section-card" id="trash-section">
+      <div class="section-title">
+        <span class="icon">🗑️</span>
+        <span>垃圾桶</span>
+      </div>
+      <div class="list-section">
+        <div class="add-row">
+          <input class="add-input" id="trash-input" type="text" placeholder="输入不喜欢的食物..." />
+          <button class="btn btn-secondary btn-sm" onclick="addToTrash()">添加</button>
+        </div>
+        <ul class="food-list" id="trash-list"></ul>
+        <div class="empty-hint" id="trash-empty">还没有不想吃的食物哦～</div>
+      </div>
+    </section>
+
+    <!-- 收藏夹 -->
+    <section class="section-card" id="fav-section">
+      <div class="section-title">
+        <span class="icon">⭐</span>
+        <span>收藏夹</span>
+      </div>
+      <div class="list-section">
+        <div class="add-row">
+          <input class="add-input" id="fav-input" type="text" placeholder="输入喜欢的食物..." />
+          <button class="btn btn-secondary btn-sm" onclick="addToFavorites()">添加</button>
+        </div>
+        <ul class="food-list" id="fav-list"></ul>
+        <div class="empty-hint" id="fav-empty">还没有收藏的食物哦～</div>
+        <div class="fav-hint" id="fav-hint" style="display:none;">💡 系统会根据你的偏好推荐食物！</div>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    吃了吗 © 2024 · 让每一餐都不纠结 🍚
+  </footer>
+</div>
+
+<!-- Toast 容器 -->
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+// ===================================================================
+//                        食物数据库
+// ===================================================================
+const FOOD_DB = [
+  // —— 川菜 ——
+  { name:"宫保鸡丁", emoji:"🍗", cat:"川菜" },
+  { name:"麻婆豆腐", emoji:"🫘", cat:"川菜" },
+  { name:"回锅肉",   emoji:"🥩", cat:"川菜" },
+  { name:"水煮鱼",   emoji:"🐟", cat:"川菜" },
+  { name:"鱼香肉丝", emoji:"🥢", cat:"川菜" },
+  { name:"辣子鸡",   emoji:"🌶️", cat:"川菜" },
+  { name:"夫妻肺片", emoji:"🥩", cat:"川菜" },
+  { name:"毛血旺",   emoji:"🍲", cat:"川菜" },
+  { name:"蒜泥白肉", emoji:"🥓", cat:"川菜" },
+  { name:"东坡肘子", emoji:"🍖", cat:"川菜" },
+  { name:"口水鸡",   emoji:"🍗", cat:"川菜" },
+  { name:"酸菜鱼",   emoji:"🐟", cat:"川菜" },
+
+  // —— 粤菜 ——
+  { name:"白切鸡",   emoji:"🍗", cat:"粤菜" },
+  { name:"烧鹅",     emoji:"🦆", cat:"粤菜" },
+  { name:"蜜汁叉烧", emoji:"🍖", cat:"粤菜" },
+  { name:"虾饺",     emoji:"🥟", cat:"粤菜" },
+  { name:"煲仔饭",   emoji:"🍚", cat:"粤菜" },
+  { name:"肠粉",     emoji:"🥡", cat:"粤菜" },
+  { name:"菠萝咕噜肉",emoji:"🍍", cat:"粤菜" },
+  { name:"干炒牛河", emoji:"🍜", cat:"粤菜" },
+  { name:"豉油鸡",   emoji:"🍗", cat:"粤菜" },
+  { name:"老火靓汤", emoji:"🥣", cat:"粤菜" },
+
+  // —— 湘菜 ——
+  { name:"剁椒鱼头", emoji:"🐟", cat:"湘菜" },
+  { name:"小炒肉",   emoji:"🥘", cat:"湘菜" },
+  { name:"毛氏红烧肉",emoji:"🥩", cat:"湘菜" },
+  { name:"口味虾",   emoji:"🦐", cat:"湘菜" },
+  { name:"湘西外婆菜",emoji:"🥬", cat:"湘菜" },
+  { name:"辣椒炒肉", emoji:"🌶️", cat:"湘菜" },
+
+  // —— 鲁菜 ——
+  { name:"糖醋鲤鱼", emoji:"🐟", cat:"鲁菜" },
+  { name:"九转大肠", emoji:"🥩", cat:"鲁菜" },
+  { name:"葱烧海参", emoji:"🦑", cat:"鲁菜" },
+  { name:"油焖大虾", emoji:"🦐", cat:"鲁菜" },
+  { name:"把子肉",   emoji:"🥩", cat:"鲁菜" },
+
+  // —— 江浙菜 ——
+  { name:"东坡肉",   emoji:"🍖", cat:"江浙菜" },
+  { name:"西湖醋鱼", emoji:"🐟", cat:"江浙菜" },
+  { name:"龙井虾仁", emoji:"🦐", cat:"江浙菜" },
+  { name:"叫花鸡",   emoji:"🍗", cat:"江浙菜" },
+  { name:"梅菜扣肉", emoji:"🥩", cat:"江浙菜" },
+  { name:"狮子头",   emoji:"🧆", cat:"江浙菜" },
+  { name:"大煮干丝", emoji:"🥢", cat:"江浙菜" },
+  { name:"糖醋排骨", emoji:"🍖", cat:"江浙菜" },
+  { name:"清蒸鲈鱼", emoji:"🐟", cat:"江浙菜" },
+
+  // —— 东北菜 ——
+  { name:"锅包肉",     emoji:"🥩", cat:"东北菜" },
+  { name:"地三鲜",     emoji:"🥔", cat:"东北菜" },
+  { name:"小鸡炖蘑菇", emoji:"🍄", cat:"东北菜" },
+  { name:"猪肉炖粉条", emoji:"🥘", cat:"东北菜" },
+  { name:"酸菜白肉",   emoji:"🥬", cat:"东北菜" },
+  { name:"溜肉段",     emoji:"🥩", cat:"东北菜" },
+
+  // —— 面食 ——
+  { name:"兰州拉面",   emoji:"🍜", cat:"面食" },
+  { name:"武汉热干面", emoji:"🍜", cat:"面食" },
+  { name:"重庆小面",   emoji:"🍜", cat:"面食" },
+  { name:"刀削面",     emoji:"🍜", cat:"面食" },
+  { name:"北京炸酱面", emoji:"🍜", cat:"面食" },
+  { name:"担担面",     emoji:"🍜", cat:"面食" },
+  { name:"油泼面",     emoji:"🍜", cat:"面食" },
+  { name:"阳春面",     emoji:"🍜", cat:"面食" },
+  { name:"臊子面",     emoji:"🍜", cat:"面食" },
+  { name:"葱油拌面",   emoji:"🍜", cat:"面食" },
+
+  // —— 小吃 ——
+  { name:"煎饼果子", emoji:"🥞", cat:"小吃" },
+  { name:"肉夹馍",   emoji:"🥙", cat:"小吃" },
+  { name:"凉皮",     emoji:"🥗", cat:"小吃" },
+  { name:"臭豆腐",   emoji:"🧈", cat:"小吃" },
+  { name:"烤串",     emoji:"🍢", cat:"小吃" },
+  { name:"生煎包",   emoji:"🥟", cat:"小吃" },
+  { name:"小笼包",   emoji:"🥟", cat:"小吃" },
+  { name:"春卷",     emoji:"🥟", cat:"小吃" },
+  { name:"烧麦",     emoji:"🥟", cat:"小吃" },
+  { name:"馄饨",     emoji:"🥟", cat:"小吃" },
+  { name:"粽子",     emoji:"🍙", cat:"小吃" },
+  { name:"豆浆油条", emoji:"🥛", cat:"小吃" },
+  { name:"鸡蛋灌饼", emoji:"🥚", cat:"小吃" },
+  { name:"手抓饼",   emoji:"🥞", cat:"小吃" },
+
+  // —— 火锅 ——
+  { name:"重庆火锅",     emoji:"🍲", cat:"火锅" },
+  { name:"潮汕牛肉火锅", emoji:"🍲", cat:"火锅" },
+  { name:"铜锅涮肉",     emoji:"🍲", cat:"火锅" },
+  { name:"番茄火锅",     emoji:"🍅", cat:"火锅" },
+  { name:"椰子鸡火锅",   emoji:"🥥", cat:"火锅" },
+
+  // —— 西餐 ——
+  { name:"菲力牛排",     emoji:"🥩", cat:"西餐" },
+  { name:"意大利肉酱面", emoji:"🍝", cat:"西餐" },
+  { name:"玛格丽特披萨", emoji:"🍕", cat:"西餐" },
+  { name:"经典汉堡",     emoji:"🍔", cat:"西餐" },
+  { name:"凯撒沙拉",     emoji:"🥗", cat:"西餐" },
+  { name:"法式焗蜗牛",   emoji:"🐌", cat:"西餐" },
+  { name:"奶油蘑菇汤",   emoji:"🥣", cat:"西餐" },
+  { name:"三明治",       emoji:"🥪", cat:"西餐" },
+  { name:"炸鱼薯条",     emoji:"🍟", cat:"西餐" },
+  { name:"日式拉面",     emoji:"🍜", cat:"西餐" },
+  { name:"寿司拼盘",     emoji:"🍣", cat:"西餐" },
+  { name:"韩式石锅拌饭", emoji:"🍚", cat:"西餐" },
+  { name:"泰式冬阴功",   emoji:"🦐", cat:"西餐" },
+  { name:"越南河粉",     emoji:"🍜", cat:"西餐" },
+];
+
+// ===================================================================
+//                       分类颜色（油画背景）
+// ===================================================================
+const CAT_COLORS = {
+  "川菜":   { base:"#8B1A1A", palette:["#8B1A1A","#CD3333","#FF4500","#FF6347","#FFD700","#B22222"] },
+  "粤菜":   { base:"#DAA520", palette:["#DAA520","#FFD700","#FFE4B5","#F5DEB3","#FFF8DC","#FAEBD7"] },
+  "湘菜":   { base:"#A52A2A", palette:["#A52A2A","#CD5C5C","#F08080","#E9967A","#FA8072","#FFA07A"] },
+  "鲁菜":   { base:"#8B6914", palette:["#8B6914","#B8860B","#DAA520","#CD853F","#D2B48C","#F5DEB3"] },
+  "江浙菜": { base:"#BC8F8F", palette:["#BC8F8F","#DEB887","#F5DEB3","#FFDAB9","#FFE4E1","#FFF0F5"] },
+  "东北菜": { base:"#B8860B", palette:["#B8860B","#DAA520","#F4A460","#DEB887","#FFDAB9","#FFE4C4"] },
+  "面食":   { base:"#DAA520", palette:["#DAA520","#FFD700","#FFDAB9","#FFE4B5","#FFF8DC","#FAEBD7"] },
+  "小吃":   { base:"#FF8C00", palette:["#FF8C00","#FFA500","#FFD700","#FF6347","#FF4500","#FFE4B5"] },
+  "火锅":   { base:"#B22222", palette:["#B22222","#DC143C","#FF4500","#FF6347","#FFD700","#8B0000"] },
+  "西餐":   { base:"#8B4513", palette:["#8B4513","#A0522D","#CD853F","#DEB887","#DAA520","#FFE4B5"] },
+};
+
+// ===================================================================
+//                       吉签生成系统
+// ===================================================================
+const FORTUNE_KEYWORDS = {
+  "鸡": ["大吉大利，今晚吃鸡！","金鸡报晓，好运来到！","闻鸡起舞，前途无量！"],
+  "鱼": ["年年有余，富贵吉祥！","鱼跃龙门，步步高升！","如鱼得水，顺风顺水！"],
+  "肉": ["大口吃肉，福气满堂！","诸事顺遂，万事如意！","肉香四溢，好运来袭！"],
+  "豆": ["豆福豆福，都福都福！","种豆得福，收获满满！"],
+  "猪": ["诸事顺心，吉祥如意！","金猪送福，财运亨通！"],
+  "牛": ["牛气冲天，势不可挡！","初生牛犊，勇敢前行！"],
+  "虾": ["哈哈大笑，喜气洋洋！","龙虾精神，活力四射！"],
+  "辣": ["红红火火，事业有成！","辣味人生，精彩纷呈！"],
+  "面": ["面面俱到，八面玲珑！","长长久久，绵延不断！"],
+  "包": ["包你满意，称心如意！","包包顺利，样样称心！"],
+  "饺": ["骄阳似火，前程似锦！","佼佼不群，出类拔萃！"],
+  "火锅": ["红红火火，热热闹闹！","锅中有福，越煮越旺！"],
+  "烧": ["烧出好运，烤出福气！","热情似火，前途光明！"],
+  "粥": ["周全如意，事事圆满！","温润如玉，细水长流！"],
+  "汤": ["汤汤水水，滋润人生！","汤鲜味美，生活甜美！"],
+  "饭": ["饭来张口，福从天降！","丰衣足食，幸福美满！"],
+  "鹅": ["鹅鹅鹅，福多多！","凤凰于飞，高歌猛进！"],
+  "排": ["排忧解难，一帆风顺！","牛排当道，前途无阻！"],
+  "酒": ["久长长久，天长地久！","美酒佳肴，喜事连连！"],
+};
+
+const GENERIC_FORTUNES = [
+  "食来运转，好运连连！",
+  "今日食运亨通，万事顺意！",
+  "美食当前，烦恼消散！",
+  "一餐之缘，福气绵延！",
+  "吃得开心，活得精彩！",
+  "口福不浅，好运不断！",
+  "味蕾满足，幸福满溢！",
+  "此味只应天上有，人间能得几回尝！",
+  "舌尖上的幸福，今日降临！",
+  "食得是福，福至心灵！",
+  "一饭一菜，皆是福气！",
+  "人间烟火气，最抚凡人心！",
+  "好好吃饭，好运自然来！",
+  "以食为天，天佑吉人！",
+  "此餐过后，必有好事！",
+];
+
+function generateFortune(foodName) {
+  // 优先匹配关键词
+  for (const [keyword, fortunes] of Object.entries(FORTUNE_KEYWORDS)) {
+    if (foodName.includes(keyword)) {
+      return fortunes[Math.floor(Math.random() * fortunes.length)];
+    }
+  }
+  // 通用签文
+  return GENERIC_FORTUNES[Math.floor(Math.random() * GENERIC_FORTUNES.length)];
+}
+
+// ===================================================================
+//                     Canvas 油画风格生成
+// ===================================================================
+function generateOilPainting(canvas, category) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+  const colors = CAT_COLORS[category] || CAT_COLORS["面食"];
+
+  // 基础背景
+  const grad = ctx.createLinearGradient(0, 0, w, h);
+  grad.addColorStop(0, colors.palette[0]);
+  grad.addColorStop(0.5, colors.palette[1]);
+  grad.addColorStop(1, colors.palette[2]);
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // 油画笔触层
+  ctx.globalAlpha = 0.35;
+  for (let i = 0; i < 60; i++) {
+    const cx = Math.random() * w;
+    const cy = Math.random() * h;
+    const rx = Math.random() * 80 + 20;
+    const ry = Math.random() * 40 + 10;
+    const angle = Math.random() * Math.PI;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fillStyle = colors.palette[Math.floor(Math.random() * colors.palette.length)];
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // 亮光层
+  ctx.globalAlpha = 0.15;
+  for (let i = 0; i < 20; i++) {
+    const cx = Math.random() * w;
+    const cy = Math.random() * h;
+    const r = Math.random() * 50 + 10;
+    const radGrad = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+    radGrad.addColorStop(0, colors.palette[3] || "#FFFFFF");
+    radGrad.addColorStop(1, "transparent");
+    ctx.fillStyle = radGrad;
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  }
+
+  // 深色点缀
+  ctx.globalAlpha = 0.2;
+  for (let i = 0; i < 15; i++) {
+    const cx = Math.random() * w;
+    const cy = Math.random() * h;
+    const rx = Math.random() * 40 + 10;
+    const ry = Math.random() * 20 + 5;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(Math.random() * Math.PI);
+    ctx.beginPath();
+    ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+    ctx.fillStyle = colors.base;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  ctx.globalAlpha = 1.0;
+
+  // 纹理叠加（模拟画布纹理）
+  const imageData = ctx.getImageData(0, 0, w, h);
+  const data = imageData.data;
+  for (let i = 0; i < data.length; i += 4) {
+    const noise = (Math.random() - 0.5) * 12;
+    data[i]     = Math.min(255, Math.max(0, data[i] + noise));
+    data[i + 1] = Math.min(255, Math.max(0, data[i + 1] + noise));
+    data[i + 2] = Math.min(255, Math.max(0, data[i + 2] + noise));
+  }
+  ctx.putImageData(imageData, 0, 0);
+}
+
+// ===================================================================
+//                       骰子点阵布局
+// ===================================================================
+// 3x3 grid positions: 0-8
+// 0 1 2
+// 3 4 5
+// 6 7 8
+const DICE_DOTS = {
+  1: [4],
+  2: [2, 6],
+  3: [2, 4, 6],
+  4: [0, 2, 6, 8],
+  5: [0, 2, 4, 6, 8],
+  6: [0, 2, 3, 5, 6, 8],
+};
+
+function renderDice(el, value) {
+  el.innerHTML = '';
+  const active = DICE_DOTS[value] || [];
+  for (let i = 0; i < 9; i++) {
+    const dot = document.createElement('div');
+    dot.className = active.includes(i) ? 'dot' : 'dot hidden';
+    el.appendChild(dot);
+  }
+}
+
+// ===================================================================
+//                       本地存储
+// ===================================================================
+function loadList(key) {
+  try {
+    return JSON.parse(localStorage.getItem(key)) || [];
+  } catch { return []; }
+}
+
+function saveList(key, list) {
+  localStorage.setItem(key, JSON.stringify(list));
+}
+
+let blacklist = loadList('chilema_blacklist');
+let favorites = loadList('chilema_favorites');
+
+// ===================================================================
+//                    过滤食物（排除黑名单）
+// ===================================================================
+function getAvailableFoods() {
+  return FOOD_DB.filter(f => !blacklist.includes(f.name));
+}
+
+// 带偏好加权随机
+function weightedRandomFood() {
+  const available = getAvailableFoods();
+  if (available.length === 0) return null;
+
+  // 如果收藏夹有内容，偏好收藏分类的食物
+  if (favorites.length > 0) {
+    const favCats = new Set();
+    const favNames = new Set(favorites);
+    available.forEach(f => {
+      if (favNames.has(f.name)) favCats.add(f.cat);
+    });
+
+    // 收藏类别的食物获得 3 倍权重
+    const weighted = [];
+    available.forEach(f => {
+      const w = favCats.has(f.cat) ? 3 : 1;
+      for (let i = 0; i < w; i++) weighted.push(f);
+    });
+    return weighted[Math.floor(Math.random() * weighted.length)];
+  }
+
+  return available[Math.floor(Math.random() * available.length)];
+}
+
+// ===================================================================
+//                       今日饭运
+// ===================================================================
+let currentFortuneFood = null;
+
+function refreshFortune() {
+  const food = weightedRandomFood();
+  if (!food) {
+    showToast('所有食物都在垃圾桶里啦！请先清理垃圾桶 🗑️', 'warning');
+    return;
+  }
+  currentFortuneFood = food;
+
+  const card = document.getElementById('fortune-card');
+  card.classList.remove('card-flip');
+  void card.offsetWidth; // 触发 reflow
+  card.classList.add('card-flip');
+
+  // 生成油画背景
+  const canvas = document.getElementById('fortune-canvas');
+  generateOilPainting(canvas, food.cat);
+
+  document.getElementById('fortune-emoji').textContent = food.emoji;
+  document.getElementById('fortune-name').textContent = food.name;
+  document.getElementById('fortune-text').textContent = generateFortune(food.name);
+}
+
+function addToFavoritesFromFortune() {
+  if (!currentFortuneFood) return;
+  if (favorites.includes(currentFortuneFood.name)) {
+    showToast('已经收藏过了哦～', 'info');
+    return;
+  }
+  favorites.push(currentFortuneFood.name);
+  saveList('chilema_favorites', favorites);
+  renderFavorites();
+  showToast(`⭐ 已收藏「${currentFortuneFood.name}」`, 'success');
+}
+
+// ===================================================================
+//                         骰子
+// ===================================================================
+let currentDiceFood = null;
+let diceRolling = false;
+
+function rollDice() {
+  if (diceRolling) return;
+  diceRolling = true;
+
+  const diceEls = [
+    document.getElementById('dice-1'),
+    document.getElementById('dice-2'),
+    document.getElementById('dice-3')
+  ];
+
+  // 开始动画
+  diceEls.forEach(d => d.classList.add('rolling'));
+
+  let frames = 0;
+  const totalFrames = 15;
+  const interval = setInterval(() => {
+    diceEls.forEach(d => renderDice(d, Math.ceil(Math.random() * 6)));
+    frames++;
+    if (frames >= totalFrames) {
+      clearInterval(interval);
+      // 最终结果
+      const results = [
+        Math.ceil(Math.random() * 6),
+        Math.ceil(Math.random() * 6),
+        Math.ceil(Math.random() * 6)
+      ];
+      diceEls.forEach((d, i) => {
+        d.classList.remove('rolling');
+        d.classList.add('landed');
+        renderDice(d, results[i]);
+        setTimeout(() => d.classList.remove('landed'), 300);
+      });
+
+      const total = results[0] + results[1] + results[2];
+      document.getElementById('dice-total').textContent = `点数：${total}`;
+
+      // 根据点数映射类别
+      const food = getDiceFood(total);
+      currentDiceFood = food;
+      if (food) {
+        document.getElementById('dice-food').innerHTML =
+          `${food.emoji} <strong>${food.name}</strong>`;
+      } else {
+        document.getElementById('dice-food').textContent = '没有可选的食物了！';
+      }
+      diceRolling = false;
+    }
+  }, 80);
+}
+
+function getDiceFood(total) {
+  const available = getAvailableFoods();
+  if (available.length === 0) return null;
+
+  // 点数范围 3-18，映射到类别
+  const catMap = {
+    3:  "小吃", 4:  "小吃",
+    5:  "面食", 6:  "面食",
+    7:  "川菜", 8:  "川菜",
+    9:  "粤菜", 10: "粤菜",
+    11: "湘菜", 12: "鲁菜",
+    13: "江浙菜", 14: "江浙菜",
+    15: "东北菜", 16: "东北菜",
+    17: "火锅", 18: "西餐",
+  };
+
+  const targetCat = catMap[total];
+  let candidates = available.filter(f => f.cat === targetCat);
+
+  // 如果该类别没有可用食物，随机选
+  if (candidates.length === 0) candidates = available;
+
+  // 偏好收藏
+  if (favorites.length > 0) {
+    const favCats = new Set();
+    const favNames = new Set(favorites);
+    available.forEach(f => { if (favNames.has(f.name)) favCats.add(f.cat); });
+    const favInCat = candidates.filter(f => favCats.has(f.cat));
+    if (favInCat.length > 0 && Math.random() < 0.6) {
+      candidates = favInCat;
+    }
+  }
+
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+function addToFavoritesFromDice() {
+  if (!currentDiceFood) { showToast('先掷个骰子吧！', 'info'); return; }
+  if (favorites.includes(currentDiceFood.name)) {
+    showToast('已经收藏过了哦～', 'info'); return;
+  }
+  favorites.push(currentDiceFood.name);
+  saveList('chilema_favorites', favorites);
+  renderFavorites();
+  showToast(`⭐ 已收藏「${currentDiceFood.name}」`, 'success');
+}
+
+// ===================================================================
+//                         二选一
+// ===================================================================
+function chooseOne() {
+  const a = document.getElementById('choose-a').value.trim();
+  const b = document.getElementById('choose-b').value.trim();
+
+  if (!a && !b) {
+    showToast('请先填入两个选项！', 'warning');
+    return;
+  }
+  if (!a || !b) {
+    // 只有一个选项，直接选它
+    const chosen = a || b;
+    showChooseResult(chosen);
+    return;
+  }
+
+  // 随机选择
+  const chosen = Math.random() < 0.5 ? a : b;
+  showChooseResult(chosen);
+}
+
+function showChooseResult(chosen) {
+  const resultEl = document.getElementById('choose-result');
+  resultEl.innerHTML = `
+    <div class="label">命运之选</div>
+    <div class="chosen">${chosen}</div>
+    <div class="chosen-emoji">🎉</div>
+  `;
+  resultEl.classList.remove('card-flip');
+  void resultEl.offsetWidth;
+  resultEl.classList.add('card-flip');
+}
+
+function clearChoose() {
+  document.getElementById('choose-a').value = '';
+  document.getElementById('choose-b').value = '';
+  document.getElementById('choose-result').innerHTML = `
+    <div class="label">命运之选</div>
+    <div class="chosen" id="chosen-text">等待选择...</div>
+  `;
+}
+
+// 二选一快捷食物 chips
+function renderChooseChips() {
+  const container = document.getElementById('choose-chips');
+  const sample = getAvailableFoods().sort(() => Math.random() - 0.5).slice(0, 8);
+  container.innerHTML = sample.map(f =>
+    `<span class="food-chip" onclick="fillChooseChip('${f.name}')">${f.emoji} ${f.name}</span>`
+  ).join('');
+}
+
+function fillChooseChip(name) {
+  const a = document.getElementById('choose-a');
+  const b = document.getElementById('choose-b');
+  if (!a.value) a.value = name;
+  else if (!b.value) b.value = name;
+  else a.value = name;
+}
+
+// ===================================================================
+//                         垃圾桶
+// ===================================================================
+function addToTrash() {
+  const input = document.getElementById('trash-input');
+  const name = input.value.trim();
+  if (!name) return;
+  if (blacklist.includes(name)) {
+    showToast('这个已经在垃圾桶里了～', 'info');
+    return;
+  }
+  blacklist.push(name);
+  saveList('chilema_blacklist', blacklist);
+  input.value = '';
+  renderTrash();
+  showToast(`🗑️ 已将「${name}」加入垃圾桶`, 'success');
+}
+
+function removeFromTrash(name) {
+  blacklist = blacklist.filter(n => n !== name);
+  saveList('chilema_blacklist', blacklist);
+  renderTrash();
+  showToast(`已将「${name}」移出垃圾桶`, 'info');
+}
+
+function renderTrash() {
+  const list = document.getElementById('trash-list');
+  const empty = document.getElementById('trash-empty');
+
+  if (blacklist.length === 0) {
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+
+  empty.style.display = 'none';
+  list.innerHTML = blacklist.map(name => {
+    const food = FOOD_DB.find(f => f.name === name);
+    const emoji = food ? food.emoji : '🚫';
+    return `<li class="food-list-item">
+      <span class="name">${emoji} ${name}</span>
+      <button class="remove-btn" onclick="removeFromTrash('${name}')" title="移出垃圾桶">✕</button>
+    </li>`;
+  }).join('');
+}
+
+// ===================================================================
+//                         收藏夹
+// ===================================================================
+function addToFavorites() {
+  const input = document.getElementById('fav-input');
+  const name = input.value.trim();
+  if (!name) return;
+  if (favorites.includes(name)) {
+    showToast('已经收藏过了哦～', 'info');
+    return;
+  }
+  favorites.push(name);
+  saveList('chilema_favorites', favorites);
+  input.value = '';
+  renderFavorites();
+  showToast(`⭐ 已收藏「${name}」`, 'success');
+}
+
+function removeFromFavorites(name) {
+  favorites = favorites.filter(n => n !== name);
+  saveList('chilema_favorites', favorites);
+  renderFavorites();
+  showToast(`已取消收藏「${name}」`, 'info');
+}
+
+function renderFavorites() {
+  const list = document.getElementById('fav-list');
+  const empty = document.getElementById('fav-empty');
+  const hint = document.getElementById('fav-hint');
+
+  if (favorites.length === 0) {
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    hint.style.display = 'none';
+    return;
+  }
+
+  empty.style.display = 'none';
+  hint.style.display = 'block';
+  list.innerHTML = favorites.map(name => {
+    const food = FOOD_DB.find(f => f.name === name);
+    const emoji = food ? food.emoji : '⭐';
+    return `<li class="food-list-item">
+      <span class="name">${emoji} ${name}</span>
+      <button class="remove-btn" onclick="removeFromFavorites('${name}')" title="取消收藏">✕</button>
+    </li>`;
+  }).join('');
+}
+
+// ===================================================================
+//                        Toast 通知
+// ===================================================================
+function showToast(message, type = 'info') {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.classList.add('fade-out');
+    setTimeout(() => toast.remove(), 300);
+  }, 2500);
+}
+
+// ===================================================================
+//                         初始化
+// ===================================================================
+document.addEventListener('DOMContentLoaded', () => {
+  // 初始骰子显示
+  for (let i = 1; i <= 3; i++) {
+    renderDice(document.getElementById(`dice-${i}`), i);
+  }
+
+  // 渲染列表
+  renderTrash();
+  renderFavorites();
+  renderChooseChips();
+
+  // 初始饭运
+  refreshFortune();
+
+  // 回车键支持
+  document.getElementById('trash-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addToTrash();
+  });
+  document.getElementById('fav-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') addToFavorites();
+  });
+  document.getElementById('choose-a').addEventListener('keydown', e => {
+    if (e.key === 'Enter') chooseOne();
+  });
+  document.getElementById('choose-b').addEventListener('keydown', e => {
+    if (e.key === 'Enter') chooseOne();
+  });
+});
+</script>
+</body>
+</html>
